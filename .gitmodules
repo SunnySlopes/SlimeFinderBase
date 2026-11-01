@@ -1,0 +1,9 @@
+[submodule "slimeradar"]
+	path = slimeradar
+	url = https://github.com/CITYWIDESIGN/SlimeRadar.git
+[submodule "slimeoptimizer"]
+	path = slimeoptimizer
+	url = https://github.com/CITYWIDESIGN/SlimeOptimizer.git
+[submodule "cubiomes"]
+	path = cubiomes
+	url = https://github.com/xpple/cubiomes

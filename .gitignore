@@ -1,0 +1,40 @@
+# Build outputs
+/build/
+/out/
+/bin/
+*.o
+*.obj
+*.a
+*.lib
+*.dll
+*.so
+*.dylib
+*.exe
+*.pdb
+*.ilk
+a.out
+
+# CMake
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+compile_commands.json
+.cmake/
+Testing/
+
+# Editor / IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.vs/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
