@@ -14,6 +14,12 @@
 *.ilk
 a.out
 
+# Local build trees besides /build/ (e.g. a clean verification tree)
+/build-*/
+
+# Packaging / install output (cmake --install build --prefix dist)
+/dist/
+
 # CMake
 cmake-build-*/
 CMakeCache.txt
