@@ -239,6 +239,14 @@ SlimeFinderBase/
 └─ cubiomes/                 子模块
 ```
 
+## 许可
+
+本项目（`src/`、`CMakeLists.txt`、脚本与文档等自有部分）以 [MIT License](LICENSE)
+发布，Copyright (c) 2026 SunnySlopes。
+
+三个子模块是独立的第三方仓库，仍遵循各自的许可（cubiomes 为 MIT），不因本项目的
+LICENSE 而改变。
+
 ## 致谢
 
 搜索数学来自 [SlimeRadar](https://github.com/CITYWIDESIGN/SlimeRadar) 与
