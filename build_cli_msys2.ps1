@@ -50,7 +50,7 @@ $Includes = @(
 
 $CubiomesSources = @(
     "generator.c", "layers.c", "biomenoise.c", "biomes.c",
-    "noise.c", "terrainnoise.c", "util.c", "quadbase.c"
+    "noise.c", "terrainnoise.c", "util.c", "xrms.c", "quadbase.c"
 )
 $RadarSources = @("cpu_search.c", "cpu_simd_avx2.c")
 $OptimizerSources = @("geometry.cpp", "slime_check.cpp", "java_random.cpp")

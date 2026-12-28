@@ -77,7 +77,7 @@ SlimeFinderBase-cli --seed <seed> [options]
 | `--inner <blocks>` | `24` | 刷怪环内半径（`dist > inner`） |
 | `--outer <blocks>` | `128` | 刷怪环外半径（`dist <= outer`） |
 | `--threads <n>` | CPU 核数（≤256） | 工作线程数 |
-| `--mc <id\|version>` | `26.3` | 群系采样版本（`1.18` … `26.3`、`latest`，或 cubiomes `MCVersion` 数值） |
+| `--mc <id\|version>` | `26.4` | 群系采样版本（`1.18` … `26.4`、`26.4.1`、`latest`，或 cubiomes `MCVersion` 数值；`26.4` = `36`） |
 | `--convert-biomes` | 开启 | 按群系折算有效面积后排序（见下文） |
 | `--no-convert-biomes` | — | 关闭折算，直接按原始面积排序 |
 | `--limit <n>` | `100` | 最多输出条数；`0` 表示不额外截断 |
@@ -138,8 +138,8 @@ SlimeFinderBase-cli --seed 12345 --square 131072 --mc 1.18 --limit 50 --out big.
 纯文本，`#` 开头的行是参数摘要，随后是 tab 分隔的表格：
 
 ```text
-# SlimeFinderBase CLI 1.0.0
-# seed=0 afk=[-16384,16383]x[-16384,16383] ring=24<d<=128 playerRange=5 minArea=10000 minChunks=39(threshold.json) config=...\threshold.json threads=12 mc=26.3(35) rule=2 convert=1 limit=5 hits=5 elapsed=0.324s
+# SlimeFinderBase CLI 1.1.0
+# seed=0 afk=[-16384,16383]x[-16384,16383] ring=24<d<=128 playerRange=5 minArea=10000 minChunks=39(threshold.json) config=...\threshold.json threads=12 mc=26.4(36) rule=3 convert=1 limit=5 hits=5 elapsed=0.429s
 x	z	area	chunks	equiv
 1405	-12748	11739	52	11551.68
 1408	-12748	11717	51	11511.80
@@ -162,19 +162,54 @@ x	z	area	chunks	equiv
 
 开启（默认）时，用 cubiomes 在 `y = -63` 处采样每个史莱姆方块所在群系并加权：
 
-| 群系 | 权重 |
+| 群系 | 折算系数（`1.18 ~ 26.3`） |
 | --- | --- |
 | 河流 | ×515/615 |
 | 溶洞（滴水石洞） | ×515/610 |
 | 原始松木针叶林 | ×515/540 |
 | 蘑菇岛 | ×0 |
 | 深暗之域 | ×0（1.18 取 ×1） |
-| 硫磺洞穴 | ×0（仅 26.2+） |
+| 硫磺洞穴 | ×0（26.2 起） |
 | 其余 | ×1 |
 
-`--mc` 决定采样版本，版本档（`rule`）自动推导：`1.18 → 0`、`1.19~26.1 → 1`、
-`26.2+ → 2`，只影响深暗之域/硫磺洞穴。折算后等效面积低于 `--min-area` 的结果
-不会输出（与 GUI 行为一致）。参数与 `native/slime_host.cpp` 完全一致：
+`--mc` 决定采样版本，版本档（输出头里的 `rule`）自动推导：
+
+| 版本档 `rule` | 游戏版本 | 折算系数表 |
+| --- | --- | --- |
+| `0` | `1.18` | 河流/溶洞/原始松木针叶林/蘑菇岛，深暗之域按 ×1 |
+| `1` | `1.19 ~ 26.1` | 在上表基础上深暗之域 ×0 |
+| `2` | `26.2 ~ 26.3` | 再增加硫磺洞穴 ×0 |
+| `3` | `26.4` | **独立版本、独立系数表**；按 26.4 自己的群系刷怪表分母折算（见下表） |
+
+每个版本档在 `src/slime_farm.cpp` 里各有一张独立的折算系数表，调整某个版本
+不会波及其他版本。`26.4` 不再归入 `26.2+`：它使用 cubiomes 的 `MC_26_4`
+独立采样群系，并走单独的 `rule=3` 系数表。**26.4 的折算系数为 ×515/分母**，
+分母取自 26.4 的群系刷怪表；分母为 0 的群系取 ×0：
+
+| 群系 | 26.4 分母 | 26.4 折算系数 |
+| --- | ---: | --- |
+| 深暗之域（`deep_dark`） | 0 | ×0 |
+| 冻水深海（`deep_frozen_ocean`） | 640 | ×515/640 |
+| 溶洞（`dripstone_caves`） | 610 | ×515/610 |
+| 冻洋（`frozen_ocean`） | 640 | ×515/640 |
+| 冰封山峰（`frozen_peaks`） | 635 | ×515/635 |
+| 冻河（`frozen_river`） | 636 | ×515/636 |
+| 冰刺之地（`ice_spikes`） | 540 | ×515/540 |
+| 尖峭山峰（`jagged_peaks`） | 620 | ×515/620 |
+| 蘑菇岛（`mushroom_fields`） | 0 | ×0 |
+| 原始松木针叶林（`old_growth_pine_taiga`） | 540 | ×515/540 |
+| 河流（`river`） | 615 | ×515/615 |
+| 雪原（`snowy_plains`） | 525 | ×515/525 |
+| 积雪斜坡（`snowy_slopes`） | 620 | ×515/620 |
+| 硫磺洞穴（`sulfur_caves`） | 0 | ×0 |
+| 其余群系（含 26.4 新增的冰封洞穴 `ice_caves`） | — | ×1 |
+
+默认 `--mc 26.4`；显式写 `--mc 26.3`（或 `--mc 35`）仍按旧的 `rule=2` 计算，
+不受 26.4 系数表影响。修改 26.4 的系数只需调整 `src/slime_farm.cpp` 中的
+`kRule264Weights`（主模块），不需要改动任何子模块。
+
+折算后等效面积低于 `--min-area` 的结果不会输出（与 GUI 行为一致）。参数与
+`native/slime_host.cpp` 完全一致：
 `FORCE_OCEAN_VARIANTS` + `DIM_OVERWORLD` + `getBiomeAt(..., 1, x, y, z)`。
 
 ## 验证

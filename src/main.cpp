@@ -47,7 +47,7 @@
 
 namespace {
 
-constexpr const char *kCliVersion = "1.0.0";
+constexpr const char *kCliVersion = "1.1.0";
 
 /* 默认挂机点范围：以 0,0 为中心、边长 32768 方块的正方形（与 GUI 默认一致）。 */
 constexpr int kDefaultMinX = -16384;
@@ -151,7 +151,7 @@ void printUsage(std::ostream &os)
         "  --outer <int>           ring outer radius in blocks, default 128\n"
         "  --threads <int>         worker threads, 1..256; default all CPU cores\n"
         "  --mc <id|version>       biome sampling version for --convert-biomes,\n"
-        "                          default 26.3\n"
+        "                          default 26.4\n"
         "  --convert-biomes        weight slime blocks by biome (default on)\n"
         "  --no-convert-biomes     rank by raw slime area instead\n"
         "\n"
@@ -166,7 +166,8 @@ void printUsage(std::ostream &os)
         "\n"
         "Version names: 1.18, 1.18.2, 1.19, 1.19.2, 1.19.4, 1.20, 1.20.6,\n"
         "  1.21, 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.9, 1.21.11,\n"
-        "  26.1, 26.2, 26.3, latest. A raw cubiomes MCVersion id is also accepted.\n";
+        "  26.1, 26.2, 26.3, 26.4, 26.4.1, latest. A raw cubiomes MCVersion id\n"
+        "  is also accepted (26.4 = 36).\n";
 }
 
 [[noreturn]] void usageError(const std::string &message)

@@ -207,36 +207,152 @@ int stage_index(int stage) {
 
 /* cubiomes BiomeID（tools/cubiomes/biomes.h）；固定 ID，不依赖 cubiomes 头。 */
 constexpr int32_t kBiomeRiver = 7;
+constexpr int32_t kBiomeFrozenOcean = 10;
+constexpr int32_t kBiomeFrozenRiver = 11;
+constexpr int32_t kBiomeSnowyPlains = 12;
 constexpr int32_t kBiomeMushroomFields = 14;
 constexpr int32_t kBiomeOldGrowthPineTaiga = 32;
+constexpr int32_t kBiomeDeepFrozenOcean = 50;
+constexpr int32_t kBiomeIceSpikes = 140;
 constexpr int32_t kBiomeDripstoneCaves = 174;
+constexpr int32_t kBiomeSnowySlopes = 179;
+constexpr int32_t kBiomeJaggedPeaks = 180;
+constexpr int32_t kBiomeFrozenPeaks = 181;
 constexpr int32_t kBiomeDeepDark = 183;
 constexpr int32_t kBiomeSulfurCaves = 187;
+constexpr int32_t kBiomeIceCaves = 189;
 
 constexpr double kWeightRiver = 515.0 / 615.0;
 constexpr double kWeightDripstoneCaves = 515.0 / 610.0;
 constexpr double kWeightOldGrowthPineTaiga = 515.0 / 540.0;
 
 /*
- * 折算规则（在 y=-63 处取群系）：
- *   河流                     ×515/615
- *   溶洞（滴水石洞）         ×515/610
- *   原始松木针叶林           ×515/540
- *   蘑菇岛                   ×0
- *   深暗之域                 ×0（1.18 除外；1.18 实际没有该群系）
- *   硫磺洞穴                 ×0（仅 26.2+；更早版本没有该群系）
- * 其余群系 ×1。
+ * 折算规则（在 y=-63 处取群系）。每个版本档使用下面独立的一张系数表，
+ * 表里没有列出的群系一律 ×1：
+ *
+ *   1.18（rule 0）：
+ *     河流 ×515/615，溶洞 ×515/610，原始松木针叶林 ×515/540，蘑菇岛 ×0。
+ *     1.18 实际没有深暗之域/硫磺洞穴，深暗之域若出现按 ×1（保持旧行为）。
+ *   1.19 ~ 26.1（rule 1）：
+ *     河流 ×515/615，溶洞 ×515/610，原始松木针叶林 ×515/540，
+ *     蘑菇岛 ×0，深暗之域 ×0。没有硫磺洞穴（若出现按 ×1）。
+ *   26.2 ~ 26.3（rule 2）：
+ *     河流 ×515/615，溶洞 ×515/610，原始松木针叶林 ×515/540，
+ *     蘑菇岛 ×0，深暗之域 ×0，硫磺洞穴 ×0。
+ *   26.4（rule 3，独立版本）：
+ *     使用单独的 kRule264Weights 表。非零分母的群系统一按 ×515/分母
+ *     折算，分母为 0 的群系 ×0；表里没有列出的群系（包括 26.4 新增的
+ *     冰洞）仍按默认 ×1。以后调整 26.4 的折算系数只需改这张表，不会
+ *     影响 26.2/26.3 及更早版本；26.4 的群系采样本身仍由 cubiomes 的
+ *     MC_26_4 独立完成。
  */
+struct BiomeWeight {
+    int32_t biome;
+    double weight;
+};
+
+/* 1.18：深暗之域/硫磺洞穴尚不存在，保持旧行为（深暗之域 ×1）。 */
+constexpr BiomeWeight kRule118Weights[] = {
+    {kBiomeRiver, kWeightRiver},
+    {kBiomeDripstoneCaves, kWeightDripstoneCaves},
+    {kBiomeOldGrowthPineTaiga, kWeightOldGrowthPineTaiga},
+    {kBiomeMushroomFields, 0.0},
+    {kBiomeDeepDark, 1.0},
+};
+
+/* 1.19 ~ 26.1。 */
+constexpr BiomeWeight kRule119To261Weights[] = {
+    {kBiomeRiver, kWeightRiver},
+    {kBiomeDripstoneCaves, kWeightDripstoneCaves},
+    {kBiomeOldGrowthPineTaiga, kWeightOldGrowthPineTaiga},
+    {kBiomeMushroomFields, 0.0},
+    {kBiomeDeepDark, 0.0},
+    {kBiomeSulfurCaves, 1.0},
+};
+
+/* 26.2 ~ 26.3：新增硫磺洞穴 ×0。 */
+constexpr BiomeWeight kRule262To263Weights[] = {
+    {kBiomeRiver, kWeightRiver},
+    {kBiomeDripstoneCaves, kWeightDripstoneCaves},
+    {kBiomeOldGrowthPineTaiga, kWeightOldGrowthPineTaiga},
+    {kBiomeMushroomFields, 0.0},
+    {kBiomeDeepDark, 0.0},
+    {kBiomeSulfurCaves, 0.0},
+};
+
+/*
+ * 26.4 的独立折算系数表。
+ *
+ * 分母取自 26.4 的群系刷怪表：非零分母统一用 ×515/分母，
+ * 分母 0 的群系（深暗之域、蘑菇岛、硫磺洞穴）取 ×0。
+ * 冰洞不在该表内，暂按默认 ×1 处理。
+ *
+ *    群系                       分母    折算系数
+ *    deep_dark                    0      ×0
+ *    deep_frozen_ocean          640      ×515/640
+ *    dripstone_caves            610      ×515/610
+ *    frozen_ocean               640      ×515/640
+ *    frozen_peaks               635      ×515/635
+ *    frozen_river               636      ×515/636
+ *    ice_spikes                 540      ×515/540
+ *    jagged_peaks               620      ×515/620
+ *    mushroom_fields              0      ×0
+ *    old_growth_pine_taiga      540      ×515/540
+ *    river                      615      ×515/615
+ *    snowy_plains               525      ×515/525
+ *    snowy_slopes               620      ×515/620
+ *    sulfur_caves                 0      ×0
+ *
+ * 这是一份独立表，不会改动 kRule262To263Weights 或其他版本档。
+ */
+constexpr BiomeWeight kRule264Weights[] = {
+    {kBiomeDeepDark, 0.0},
+    {kBiomeDeepFrozenOcean, 515.0 / 640.0},
+    {kBiomeDripstoneCaves, kWeightDripstoneCaves},
+    {kBiomeFrozenOcean, 515.0 / 640.0},
+    {kBiomeFrozenPeaks, 515.0 / 635.0},
+    {kBiomeFrozenRiver, 515.0 / 636.0},
+    {kBiomeIceSpikes, 515.0 / 540.0},
+    {kBiomeJaggedPeaks, 515.0 / 620.0},
+    {kBiomeMushroomFields, 0.0},
+    {kBiomeOldGrowthPineTaiga, kWeightOldGrowthPineTaiga},
+    {kBiomeRiver, kWeightRiver},
+    {kBiomeSnowyPlains, 515.0 / 525.0},
+    {kBiomeSnowySlopes, 515.0 / 620.0},
+    {kBiomeSulfurCaves, 0.0},
+    /* 表外群系（含 26.4 新增的冰洞）按默认 ×1。 */
+    {kBiomeIceCaves, 1.0},
+};
+
 double biome_weight(int32_t biome, int32_t version_rule) {
-    switch (biome) {
-        case kBiomeRiver: return kWeightRiver;
-        case kBiomeDripstoneCaves: return kWeightDripstoneCaves;
-        case kBiomeOldGrowthPineTaiga: return kWeightOldGrowthPineTaiga;
-        case kBiomeMushroomFields: return 0.0;
-        case kBiomeDeepDark: return version_rule == 0 ? 1.0 : 0.0;
-        case kBiomeSulfurCaves: return version_rule >= 2 ? 0.0 : 1.0;
-        default: return 1.0;
+    const BiomeWeight* weights = nullptr;
+    std::size_t count = 0;
+    switch (version_rule) {
+        case SLIME_FARM_BIOME_RULE_1_18:
+            weights = kRule118Weights;
+            count = sizeof(kRule118Weights) / sizeof(kRule118Weights[0]);
+            break;
+        case SLIME_FARM_BIOME_RULE_1_19_26_1:
+            weights = kRule119To261Weights;
+            count = sizeof(kRule119To261Weights) /
+                    sizeof(kRule119To261Weights[0]);
+            break;
+        case SLIME_FARM_BIOME_RULE_26_2_26_3:
+            weights = kRule262To263Weights;
+            count = sizeof(kRule262To263Weights) /
+                    sizeof(kRule262To263Weights[0]);
+            break;
+        case SLIME_FARM_BIOME_RULE_26_4:
+            weights = kRule264Weights;
+            count = sizeof(kRule264Weights) / sizeof(kRule264Weights[0]);
+            break;
+        default:
+            return 1.0;
     }
+    for (std::size_t i = 0; i < count; ++i) {
+        if (weights[i].biome == biome) return weights[i].weight;
+    }
+    return 1.0;
 }
 
 /*
@@ -344,7 +460,10 @@ int validate_params(const SlimeFarmParams& p) {
     if (p.threads < 0 || p.threads > 256) return SLIME_FARM_ERR_PARAM;
     if (p.max_results < 0) return SLIME_FARM_ERR_PARAM;
     if (p.convert_biomes < 0 || p.convert_biomes > 1) return SLIME_FARM_ERR_PARAM;
-    if (p.version_rule < 0 || p.version_rule > 2) return SLIME_FARM_ERR_PARAM;
+    if (p.version_rule < SLIME_FARM_BIOME_RULE_1_18 ||
+        p.version_rule > SLIME_FARM_BIOME_RULE_26_4) {
+        return SLIME_FARM_ERR_PARAM;
+    }
     if (p.output_limit < 0) return SLIME_FARM_ERR_PARAM;
     if (p.flags != 0) return SLIME_FARM_ERR_PARAM;
 
@@ -1456,7 +1575,7 @@ void slime_farm_params_init(SlimeFarmParams* p) {
     p->threads = 0;
     p->max_results = 0;
     p->convert_biomes = 0;
-    p->version_rule = 2;
+    p->version_rule = SLIME_FARM_BIOME_RULE_26_4;
     p->biome_at = nullptr;
     p->biome_ctx = nullptr;
     p->output_limit = 0;

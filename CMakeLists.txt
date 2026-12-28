@@ -81,6 +81,7 @@ set(SFB_CUBIOMES_SOURCES
     "${SFB_CUBIOMES_DIR}/noise.c"
     "${SFB_CUBIOMES_DIR}/terrainnoise.c"
     "${SFB_CUBIOMES_DIR}/util.c"
+    "${SFB_CUBIOMES_DIR}/xrms.c"
     "${SFB_CUBIOMES_DIR}/quadbase.c")
 
 add_executable(SlimeFinderBase-cli

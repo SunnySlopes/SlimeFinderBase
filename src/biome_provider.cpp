@@ -3,6 +3,7 @@
  */
 
 #include "biome_provider.hpp"
+#include "slime_farm.hpp"
 
 #include "cubiomes/biomes.h"
 #include "cubiomes/generator.h"
@@ -41,6 +42,8 @@ constexpr VersionAlias kVersionAliases[] = {
     {"26.1", MC_26_1},
     {"26.2", MC_26_2},
     {"26.3", MC_26_3},
+    {"26.4", MC_26_4},
+    {"26.4.1", MC_26_4},
     {"latest", MC_NEWEST},
 };
 
@@ -120,6 +123,7 @@ const char* BiomeSampler::versionName(int mc) {
         case MC_26_1: return "26.1";
         case MC_26_2: return "26.2";
         case MC_26_3: return "26.3";
+        case MC_26_4: return "26.4";
         default: return "unknown";
     }
 }
@@ -127,9 +131,10 @@ const char* BiomeSampler::versionName(int mc) {
 int BiomeSampler::newestVersion() { return MC_NEWEST; }
 
 int BiomeSampler::versionRule(int mc) {
-    if (mc <= MC_1_18) return 0;
-    if (mc >= MC_26_2) return 2;
-    return 1;
+    if (mc <= MC_1_18) return SLIME_FARM_BIOME_RULE_1_18;
+    if (mc >= MC_26_4) return SLIME_FARM_BIOME_RULE_26_4;
+    if (mc >= MC_26_2) return SLIME_FARM_BIOME_RULE_26_2_26_3;
+    return SLIME_FARM_BIOME_RULE_1_19_26_1;
 }
 
 } /* namespace sfb */

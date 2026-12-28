@@ -59,6 +59,21 @@ enum {
     SLIME_FARM_STAGE_ERROR = 7
 };
 
+/*
+ * 群系折算使用的版本档（SlimeFarmParams::version_rule）。
+ * 每个版本档都有自己独立的一套群系折算系数，修改一个档位不会影响其他档位：
+ *   SLIME_FARM_BIOME_RULE_1_18          1.18
+ *   SLIME_FARM_BIOME_RULE_1_19_26_1     1.19 ~ 26.1
+ *   SLIME_FARM_BIOME_RULE_26_2_26_3     26.2 ~ 26.3
+ *   SLIME_FARM_BIOME_RULE_26_4          26.4（独立版本；使用 26.4 自己的分母表）
+ */
+enum {
+    SLIME_FARM_BIOME_RULE_1_18 = 0,
+    SLIME_FARM_BIOME_RULE_1_19_26_1 = 1,
+    SLIME_FARM_BIOME_RULE_26_2_26_3 = 2,
+    SLIME_FARM_BIOME_RULE_26_4 = 3
+};
+
 typedef struct SlimeFarmParams {
     int64_t seed;
 
@@ -109,7 +124,11 @@ typedef struct SlimeFarmParams {
      */
     int32_t convert_biomes;
 
-    /* 群系规则：0=1.18，1=1.19~26.1，2=26.2+。仅影响 deep_dark / sulfur_caves。 */
+    /*
+     * 群系规则（版本档），取 SLIME_FARM_BIOME_RULE_*：
+     *   0=1.18，1=1.19~26.1，2=26.2~26.3，3=26.4（独立折算系数表）。
+     * 越界（不在 0..3）会被 slime_farm_start 判为参数错误。
+     */
     int32_t version_rule;
 
     int32_t (*biome_at)(void* ctx, int32_t x, int32_t y, int32_t z);
